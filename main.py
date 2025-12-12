@@ -1,21 +1,9 @@
-from typing import NamedTuple
+from typing import Annotated, NamedTuple
 
+import typer
 from format_currency import format_currency
-from pyinputplus import inputFloat, inputInt
 
-
-class CalculatorValues(NamedTuple):
-    bill_amount: float
-    tip: int
-    people_count: int
-
-
-def get_calculator_values() -> CalculatorValues:
-    bill_amount = inputFloat("Bill: ", greaterThan=0)
-    tip = inputInt("Tip (%): ", min=0) / 100
-    people_count = inputInt("Number of people: ", min=1)
-
-    return CalculatorValues(bill_amount, tip, people_count)
+app = typer.Typer()
 
 
 class CalculatorResults(NamedTuple):
@@ -24,17 +12,16 @@ class CalculatorResults(NamedTuple):
     total_bill: float
 
 
-def calculate_tip(values: CalculatorValues) -> CalculatorResults:
-    share_per_person = values.bill_amount / values.people_count
-    tip_per_person = share_per_person * values.tip
+def calculate_tip(bill: float, tip: int, people: int) -> CalculatorResults:
+    share_per_person = bill / people
+    tip_per_person = share_per_person * tip
     total_per_person = share_per_person + tip_per_person
-    total_bill = total_per_person * values.people_count
+    total_bill = total_per_person * people
 
     return CalculatorResults(tip_per_person, total_per_person, total_bill)
 
 
 def print_tip_results(results: CalculatorResults) -> None:
-    print("Results:")
     print(
         f"Tip amount: {format_currency(results.tip_per_person, currency_code='USD')}/person"
     )
@@ -44,11 +31,19 @@ def print_tip_results(results: CalculatorResults) -> None:
     print(f"Total Bill: {format_currency(results.total_bill, currency_code='USD')}")
 
 
-def main() -> None:
-    values = get_calculator_values()
-    results = calculate_tip(values)
+@app.command()
+def tip_calculator(
+    bill: Annotated[float, typer.Argument(help="Bill amount", min=0)],
+    tip: Annotated[int, typer.Argument(help="Tip (%)", min=0)],
+    people: Annotated[int, typer.Argument(help="Number of people", min=2, clamp=True)],
+) -> None:
+    """
+    Calculates tip amount and total per person than prints the results.
+    """
+    # values = get_calculator_values()
+    results = calculate_tip(bill, tip, people)
     print_tip_results(results)
 
 
 if __name__ == "__main__":
-    main()
+    app()

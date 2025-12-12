@@ -1,5 +1,5 @@
-start:
-    uv run main.py
+start *ARGS:
+    uv run main.py {{ARGS}}
 
 typecheck:
     uv run ty check
